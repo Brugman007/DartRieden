@@ -1536,14 +1536,21 @@
     }
 
 
+// ==========================================
+    // ONLINE LIVE-SYNC ÜBER FIREBASE REALTIME DATABASE
+    // Speichert Turnierräume unter /rooms/<roomCode>.json als JSON-Body
     // ==========================================
-    // ECHTER ONLINE LIVE-SYNC (OHNE EIGENEN SERVER)
-    // Nutzt kostenlose öffentliche JSON-Key-Value-Endpunkte (keyvalue.immanuel.co / npoint / local fallback)
-    // und hängt den Turnier-Code (?room=...) automatisch an QR-Codes & Links an.
-    // ==========================================
-    const KV_ENDPOINTS = [
-      'https://keyvalue.immanuel.co/api/KeyVal'
-    ];
+    const FIREBASE_RTDB_URL = 'https://dart-rieden-default-rtdb.europe-west1.firebasedatabase.app';
+
+    function getFirebaseRoomUrl(roomCode) {
+      const base = String(FIREBASE_RTDB_URL || '').replace(/\/+$/, '');
+      return `${base}/rooms/${encodeURIComponent(roomCode)}.json`;
+    }
+
+    function isFirebaseConfigured() {
+      const base = String(FIREBASE_RTDB_URL || '').trim();
+      return Boolean(base) && !base.includes('DEINE-DB') && /^https:\/\/[a-z0-9.-]+/i.test(base);
+    }
 
     function getDefaultRoomCode() {
       const params = new URLSearchParams(window.location.search);
@@ -1564,18 +1571,18 @@
     let lastLiveSyncTime = null;
     let lastRemotePayloadHash = '';
 
-    function getFullKvKey() {
-      return `dtm_${syncRoomCode}`;
-    }
-
     function setSyncRoomCode(raw) {
       syncRoomCode = sanitizeRoomCode(raw);
       localStorage.setItem('dart_live_sync_room', syncRoomCode);
       const inp = document.getElementById('cfg-sync-room');
       if (inp) inp.value = syncRoomCode;
       updateQrCodesForCurrentRole();
-      setLiveSyncStatus('Verbunden (' + syncRoomCode + ')', 'emerald');
-      pullLiveSyncNow(true);
+      if (!isFirebaseConfigured()) {
+        setLiveSyncStatus('Firebase-URL fehlt', 'amber');
+      } else {
+        setLiveSyncStatus('Verbunden (' + syncRoomCode + ')', 'emerald');
+        pullLiveSyncNow(true);
+      }
       showToast(`Live-Sync Raum gesetzt: ${syncRoomCode}`);
     }
 
@@ -1632,54 +1639,59 @@
 
     async function pushLiveSyncNow(showFeedback = false) {
       if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+      if (!isFirebaseConfigured()) {
+        setLiveSyncStatus('Firebase-URL fehlt', 'amber');
+        if (showFeedback) showToast('Bitte FIREBASE_RTDB_URL im Code eintragen.', 'info');
+        return;
+      }
       if (liveSyncInFlight) return;
       liveSyncInFlight = true;
       setLiveSyncStatus('Sende...', 'amber');
 
       state.updatedAt = Date.now();
-      const payloadStr = JSON.stringify({
+      const payloadObj = {
         updatedAt: state.updatedAt,
         startTime: state.startTime,
         config: state.config,
         teams: state.teams,
         groupMatches: state.groupMatches,
         koMatches: state.koMatches
-      });
-      lastRemotePayloadHash = payloadStr;
+      };
+      const payloadStr = JSON.stringify(payloadObj);
 
-      const key = getFullKvKey();
-      let ok = false;
+      try {
+        const res = await fetch(getFirebaseRoomUrl(syncRoomCode), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: payloadStr,
+          cache: 'no-store'
+        });
 
-      for (const base of KV_ENDPOINTS) {
-        try {
-          // Erst Key anlegen/aktualisieren via UpdateKeyVal oder GetKeyVal + Post
-          const postUrl = `${base}/UpdateKeyVal/${encodeURIComponent(key)}/${encodeURIComponent(payloadStr)}`;
-          let res = await fetch(postUrl, { method: 'POST', cache: 'no-store' });
-          if (!res.ok) {
-            const createUrl = `${base}/PostKeyVal/${encodeURIComponent(key)}/${encodeURIComponent(payloadStr)}`;
-            res = await fetch(createUrl, { method: 'POST', cache: 'no-store' });
-          }
-          if (res.ok) {
-            ok = true;
-            break;
-          }
-        } catch (_) {}
-      }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
 
-      liveSyncInFlight = false;
-      if (ok) {
+        lastRemotePayloadHash = payloadStr;
         lastLiveSyncTime = new Date();
         updateLastSyncLabel();
         setLiveSyncStatus('Live verbunden', 'emerald');
         if (showFeedback) showToast(`Turnierstand online synchronisiert (${syncRoomCode}).`);
-      } else {
-        setLiveSyncStatus('Lokal (Offline/Fallback)', 'slate');
-        if (showFeedback) showToast('Online-Sync-Server aktuell nicht erreichbar – lokal gespeichert.', 'info');
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'Netzwerkfehler';
+        setLiveSyncStatus(`Sync-Fehler (${msg})`, 'red');
+        if (showFeedback) showToast(`Online-Sync fehlgeschlagen (${msg}) – lokal gespeichert.`, 'error');
+      } finally {
+        liveSyncInFlight = false;
       }
     }
 
     async function pullLiveSyncNow(forceApply = false) {
       if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+      if (!isFirebaseConfigured()) {
+        setLiveSyncStatus('Firebase-URL fehlt', 'amber');
+        return;
+      }
+
       const matchModal = document.getElementById('match-modal');
       const scorerModal = document.getElementById('scorer501-modal');
       if (!forceApply && ((matchModal && !matchModal.classList.contains('hidden')) ||
@@ -1688,59 +1700,67 @@
       }
       if (liveSyncInFlight) return;
 
-      const key = getFullKvKey();
-      for (const base of KV_ENDPOINTS) {
-        try {
-          const getUrl = `${base}/GetKeyVal/${encodeURIComponent(key)}?t=${Date.now()}`;
-          const res = await fetch(getUrl, { cache: 'no-store' });
-          if (!res.ok) continue;
-          let rawText = await res.text();
-          rawText = (rawText || '').trim();
-          if (!rawText || rawText.startsWith('"') && rawText.endsWith('"')) {
-            try { rawText = JSON.parse(rawText); } catch (_) {}
-          }
-          if (!rawText || !rawText.startsWith('{')) continue;
+      try {
+        const res = await fetch(getFirebaseRoomUrl(syncRoomCode), { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
 
-          const remote = JSON.parse(rawText);
-          if (!remote || !Array.isArray(remote.teams) || !Array.isArray(remote.groupMatches)) continue;
+        const rawText = await res.text();
+        if (!rawText || rawText.trim() === 'null') {
+          lastLiveSyncTime = new Date();
+          updateLastSyncLabel();
+          setLiveSyncStatus('Live verbunden (leer)', 'emerald');
+          return;
+        }
 
-          const remoteUpdated = remote.updatedAt || 0;
-          const localUpdated = state.updatedAt || 0;
+        const remote = JSON.parse(rawText);
+        if (!remote || !Array.isArray(remote.teams) || !Array.isArray(remote.groupMatches)) return;
 
-          if (forceApply || remoteUpdated > localUpdated || (remoteUpdated === 0 && rawText !== lastRemotePayloadHash)) {
-            if (rawText !== lastRemotePayloadHash || forceApply) {
-              const currentLocalRole = state.userRole;
-              state = {
-                ...state,
-                updatedAt: remoteUpdated,
-                startTime: remote.startTime || state.startTime,
-                config: remote.config || state.config,
-                teams: remote.teams,
-                groupMatches: remote.groupMatches,
-                koMatches: remote.koMatches || state.koMatches,
-                userRole: currentLocalRole
-              };
-              ensureGroupAndKoBoardConfigs();
-              lastRemotePayloadHash = rawText;
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const normalizedStr = JSON.stringify({
+          updatedAt: remote.updatedAt || 0,
+          startTime: remote.startTime || null,
+          config: remote.config || null,
+          teams: remote.teams,
+          groupMatches: remote.groupMatches,
+          koMatches: remote.koMatches || []
+        });
 
-              const startInput = document.getElementById('tournament-start-input');
-              if (startInput && startInput.value !== state.startTime) {
-                startInput.value = state.startTime || '11:00';
-              }
-              updateHeaderAndConfigUI();
-              renderAllViews();
-              lastLiveSyncTime = new Date();
-              updateLastSyncLabel();
-              setLiveSyncStatus('Live verbunden', 'emerald');
+        const remoteUpdated = remote.updatedAt || 0;
+        const localUpdated = state.updatedAt || 0;
+
+        if (forceApply || remoteUpdated > localUpdated || (remoteUpdated === 0 && normalizedStr !== lastRemotePayloadHash)) {
+          if (normalizedStr !== lastRemotePayloadHash || forceApply) {
+            const currentLocalRole = state.userRole;
+            state = {
+              ...state,
+              updatedAt: remoteUpdated,
+              startTime: remote.startTime || state.startTime,
+              config: remote.config || state.config,
+              teams: remote.teams,
+              groupMatches: remote.groupMatches,
+              koMatches: remote.koMatches || state.koMatches,
+              userRole: currentLocalRole
+            };
+            ensureGroupAndKoBoardConfigs();
+            lastRemotePayloadHash = normalizedStr;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+            const startInput = document.getElementById('tournament-start-input');
+            if (startInput && startInput.value !== state.startTime) {
+              startInput.value = state.startTime || '11:00';
             }
-          } else {
-            lastLiveSyncTime = new Date();
-            updateLastSyncLabel();
-            setLiveSyncStatus('Live verbunden', 'emerald');
+            updateHeaderAndConfigUI();
+            renderAllViews();
           }
-          break;
-        } catch (_) {}
+        }
+
+        lastLiveSyncTime = new Date();
+        updateLastSyncLabel();
+        setLiveSyncStatus('Live verbunden', 'emerald');
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'Netzwerkfehler';
+        setLiveSyncStatus(`Sync-Fehler (${msg})`, 'red');
       }
     }
 
