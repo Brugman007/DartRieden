@@ -1574,7 +1574,7 @@
     async function publishCurrentRoomCode() {
       if (!isFirebaseConfigured()) return;
       try {
-        const base = String(FIREBASE_RTDB_URL).replace(/\\/+$/, '');
+        const base = String(FIREBASE_RTDB_URL).replace(/\/+$/, '');
         const res = await fetch(`${base}/rooms/_current.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
