@@ -1655,15 +1655,24 @@
     }
 
     async function pushLiveSyncNow(showFeedback = false) {
-      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
+        setLiveSyncStatus('Kein Internet-Protokoll', 'red');
+        if (showFeedback) showToast('Synchronisierung ist nur über eine http(s)-Adresse möglich.', 'error');
+        return;
+      }
       if (!isFirebaseConfigured()) {
         setLiveSyncStatus('Firebase-URL fehlt', 'amber');
         if (showFeedback) showToast('Bitte FIREBASE_RTDB_URL im Code eintragen.', 'info');
         return;
       }
-      if (liveSyncInFlight) return;
+      if (liveSyncInFlight) {
+        setLiveSyncStatus('Sync läuft bereits …', 'amber');
+        if (showFeedback) showToast('Eine Synchronisierung läuft bereits. Bitte kurz warten.', 'info');
+        return;
+      }
       liveSyncInFlight = true;
-      setLiveSyncStatus('Sende...', 'amber');
+      setLiveSyncStatus('Synchronisierung gestartet …', 'amber');
+      if (showFeedback) showToast('Synchronisierung wird gestartet …', 'info');
 
       state.updatedAt = Date.now();
       const payloadObj = {
@@ -1676,12 +1685,16 @@
       };
       const payloadStr = JSON.stringify(payloadObj);
 
+      let requestTimeout;
       try {
+        const controller = new AbortController();
+        requestTimeout = setTimeout(() => controller.abort(), 12000);
         const res = await fetch(getFirebaseRoomUrl(syncRoomCode), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: payloadStr,
-          cache: 'no-store'
+          cache: 'no-store',
+          signal: controller.signal
         });
 
         if (!res.ok) {
@@ -1695,10 +1708,13 @@
         setLiveSyncStatus('Live verbunden', 'emerald');
         if (showFeedback) showToast(`Turnierstand online synchronisiert (${syncRoomCode}).`);
       } catch (err) {
-        const msg = err && err.message ? err.message : 'Netzwerkfehler';
+        const msg = err && err.name === 'AbortError'
+          ? 'Zeitüberschreitung nach 12 Sekunden'
+          : (err && err.message ? err.message : 'Netzwerkfehler');
         setLiveSyncStatus(`Sync-Fehler (${msg})`, 'red');
-        if (showFeedback) showToast(`Online-Sync fehlgeschlagen (${msg}) – lokal gespeichert.`, 'error');
+        showToast(`Online-Sync fehlgeschlagen: ${msg}. Daten bleiben lokal gespeichert.`, 'error');
       } finally {
+        if (requestTimeout) clearTimeout(requestTimeout);
         liveSyncInFlight = false;
       }
     }
