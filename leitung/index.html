@@ -5,14 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Spielleitung – Dart Rieden</title>
-  <meta http-equiv="refresh" content="0;url=../?role=director&amp;room=dart-open-bsn46">
 </head>
 <body>
-  <p>Die Spielleitung wird geöffnet. Falls die Weiterleitung nicht automatisch startet:
-    <a href="../?role=director&amp;room=dart-open-bsn46">Spielleitung direkt öffnen</a>.
-  </p>
+  <p>Aktueller Turnierraum wird geladen …</p>
   <script>
-    window.location.replace("../?role=director&room=dart-open-bsn46");
+    (async () => {
+      const fallback = 'dart-open-bsn46';
+      let room = fallback;
+      try {
+        const response = await fetch('https://dart-rieden-default-rtdb.europe-west1.firebasedatabase.app/rooms/_current.json', { cache: 'no-store' });
+        if (response.ok) {
+          const data = await response.json();
+          if (data && typeof data.room === 'string' && data.room.length >= 3) room = data.room;
+        }
+      } catch (_) {}
+      window.location.replace('../?role=director&room=' + encodeURIComponent(room));
+    })();
   </script>
 </body>
 </html>
