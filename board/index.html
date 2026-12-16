@@ -11,5 +11,21 @@ body{overflow:hidden}
 iframe{display:block;position:fixed;inset:0;width:100%;height:100vh;height:100dvh;border:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 </style>
 </head>
-<body><iframe title="Boardeingabe" src="../?role=team&amp;room=dart-open-bsn46" allow="clipboard-read; clipboard-write"></iframe></body>
+<body>
+<iframe id="app" title="Boardeingabe" allow="clipboard-read; clipboard-write"></iframe>
+<script>
+(async () => {
+  const fallback = 'dart-open-bsn46';
+  let room = fallback;
+  try {
+    const response = await fetch('https://dart-rieden-default-rtdb.europe-west1.firebasedatabase.app/rooms/_current.json', { cache: 'no-store' });
+    if (response.ok) {
+      const data = await response.json();
+      if (data && typeof data.room === 'string' && data.room.length >= 3) room = data.room;
+    }
+  } catch (_) {}
+  document.getElementById('app').src = '../?role=team&room=' + encodeURIComponent(room);
+})();
+</script>
+</body>
 </html>
