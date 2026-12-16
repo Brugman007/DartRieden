@@ -1571,6 +1571,22 @@
     let lastLiveSyncTime = null;
     let lastRemotePayloadHash = '';
 
+    async function publishCurrentRoomCode() {
+      if (!isFirebaseConfigured()) return;
+      try {
+        const base = String(FIREBASE_RTDB_URL).replace(/\\/+$/, '');
+        const res = await fetch(`${base}/rooms/_current.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ room: syncRoomCode, updatedAt: Date.now() }),
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      } catch (err) {
+        console.warn('Aktueller Turnierraum konnte nicht veröffentlicht werden:', err);
+      }
+    }
+
     function setSyncRoomCode(raw) {
       syncRoomCode = sanitizeRoomCode(raw);
       localStorage.setItem('dart_live_sync_room', syncRoomCode);
@@ -1581,6 +1597,7 @@
         setLiveSyncStatus('Firebase-URL fehlt', 'amber');
       } else {
         setLiveSyncStatus('Verbunden (' + syncRoomCode + ')', 'emerald');
+        publishCurrentRoomCode();
         pullLiveSyncNow(true);
       }
       showToast(`Live-Sync Raum gesetzt: ${syncRoomCode}`);
@@ -4652,6 +4669,7 @@
       const roomInp = document.getElementById('cfg-sync-room');
       if (roomInp) roomInp.value = syncRoomCode;
       initTournament();
+      if (state.userRole === 'DIRECTOR') publishCurrentRoomCode();
       syncFromServer();
       pullLiveSyncNow(true);
     });
