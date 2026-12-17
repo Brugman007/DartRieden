@@ -173,7 +173,97 @@
         </div>
       </div>
 
-      <!-- Variable Struktur-, Board- & Zeit-Konfigurationsleiste -->
+
+      <!-- Tabs -->
+      <nav class="flex overflow-x-auto gap-1 pt-1 pb-0 -mb-px scrollbar-none" id="main-tabs">
+        <button data-tab="settings" onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <span>⚙️</span> Einstellungen
+        </button>
+        <button data-tab="groups" onclick="switchTab('groups')" class="tab-btn active px-4 py-2.5 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 whitespace-nowrap transition flex items-center gap-2">
+          <span>🏆</span> Gruppen & Tabellen
+        </button>
+        <button data-tab="boards" onclick="switchTab('boards')" id="tab-btn-boards" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <span>🎯</span> Zeitplan & Boards (1–8)
+        </button>
+        <button data-tab="knockout" onclick="switchTab('knockout')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <span>🔥</span> K.O.-Finalrunde
+        </button>
+        <button data-tab="teams" id="tab-btn-teams" onclick="switchTab('teams')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <span>👥</span> Teams & Spieler
+        </button>
+        <button data-tab="sheets" onclick="switchTab('sheets')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <span>🖨️</span> Spielberichtsbögen
+        </button>
+        <button data-tab="stats" onclick="switchTab('stats')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <span>📊</span> Statistiken
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- QR-CODE BANNER FÜR ZUSCHAUERANSICHT -->
+    <div id="viewer-qr-banner" class="hidden bg-dart-card border border-emerald-500/30 rounded-2xl p-4 sm:p-5 shadow-lg no-print">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div onclick="openQrZoomModal('VIEWER')" class="cursor-pointer bg-white p-2 rounded-xl border-2 border-emerald-500/50 shadow-md shrink-0 hover:scale-105 transition" title="Klicken zum Vergrößern">
+            <div id="qr-viewer-box" class="w-24 h-24 flex items-center justify-center"></div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">Zuschaueransicht</span>
+              <span class="text-xs text-slate-400">Live-Tabellen & Spielstände</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white mt-1">QR-Code für Zuschauer-Geräte</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Scanne den QR-Code mit dem Smartphone, um die Zuschaueransicht direkt zu öffnen.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button onclick="copyRoleUrl('viewer')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-xs font-bold transition">
+            🔗 Link kopieren
+          </button>
+          <button onclick="openQrZoomModal('VIEWER')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+            🔍 Großansicht
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEAM BOARD ENTRY VIEW -->
+    <section id="team-board-entry-view" class="hidden space-y-6">
+      <div class="bg-dart-card border border-dart-border rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white">Board-Ergebniseingabe</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="team-view-board-filter" onchange="renderTeamBoardEntryView()" class="bg-dart-surface border border-dart-border text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none">
+            <option value="ALL">Alle Boards (1–8)</option>
+          </select>
+
+          <select id="team-view-phase-filter" onchange="renderTeamBoardEntryView()" class="bg-dart-surface border border-dart-border text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none">
+            <option value="ALL">Gruppen- & K.O.-Spiele</option>
+            <option value="GROUP">Nur Gruppenspiele</option>
+            <option value="KO">Nur K.O.-Runde</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="team-entry-matches-container" class="space-y-8"></div>
+    </section>
+
+    <!-- DIRECTOR VIEWS WRAPPER -->
+    <div id="director-views-wrapper">
+
+      <!-- TAB 0: SETTINGS -->
+      <section id="tab-settings" class="tab-content hidden space-y-6">
+        <div class="bg-dart-card border border-dart-border rounded-2xl p-4 sm:p-5 shadow-md">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2"><span>⚙️</span> Turniereinstellungen</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Konfiguriere Gruppen, Teams, Spielmodus, Boards und K.O.-Rundenzeiten. Alle Änderungen wirken sich sofort auf die Beamer-Ansichten aus.</p>
+        </div>
+        <!-- Variable Struktur-, Board- & Zeit-Konfigurationsleiste -->
       <div id="structure-config-bar" class="mb-3 p-3 rounded-xl bg-dart-surface/90 border border-dart-border space-y-2.5">
         <!-- Zeile 1: Grundstruktur & Boardanzahl -->
         <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -362,105 +452,7 @@
           </div>
         </div>
       </div>
-
-      <!-- Tabs -->
-      <nav class="flex overflow-x-auto gap-1 pt-1 pb-0 -mb-px scrollbar-none" id="main-tabs">
-        <button data-tab="groups" onclick="switchTab('groups')" class="tab-btn active px-4 py-2.5 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 whitespace-nowrap transition flex items-center gap-2">
-          <span>🏆</span> Gruppen & Tabellen
-        </button>
-        <button data-tab="boards" onclick="switchTab('boards')" id="tab-btn-boards" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
-          <span>🎯</span> Zeitplan & Boards (1–8)
-        </button>
-        <button data-tab="knockout" onclick="switchTab('knockout')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
-          <span>🔥</span> K.O.-Finalrunde
-        </button>
-        <button data-tab="teams" id="tab-btn-teams" onclick="switchTab('teams')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
-          <span>👥</span> Teams & Spieler
-        </button>
-        <button data-tab="sheets" onclick="switchTab('sheets')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
-          <span>🖨️</span> Spielberichtsbögen
-        </button>
-        <button data-tab="stats" onclick="switchTab('stats')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
-          <span>📊</span> Statistiken
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Main Content Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- QR-CODE BANNER FÜR ZUSCHAUERANSICHT -->
-    <div id="viewer-qr-banner" class="hidden bg-dart-card border border-emerald-500/30 rounded-2xl p-4 sm:p-5 shadow-lg no-print">
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <div onclick="openQrZoomModal('VIEWER')" class="cursor-pointer bg-white p-2 rounded-xl border-2 border-emerald-500/50 shadow-md shrink-0 hover:scale-105 transition" title="Klicken zum Vergrößern">
-            <div id="qr-viewer-box" class="w-24 h-24 flex items-center justify-center"></div>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">Zuschaueransicht</span>
-              <span class="text-xs text-slate-400">Live-Tabellen & Spielstände</span>
-            </div>
-            <h2 class="text-base sm:text-lg font-extrabold text-white mt-1">QR-Code für Zuschauer-Geräte</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Scanne den QR-Code mit dem Smartphone, um die Zuschaueransicht direkt zu öffnen.</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <button onclick="copyRoleUrl('viewer')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-xs font-bold transition">
-            🔗 Link kopieren
-          </button>
-          <button onclick="openQrZoomModal('VIEWER')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-            🔍 Großansicht
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- TEAM BOARD ENTRY VIEW -->
-    <section id="team-board-entry-view" class="hidden space-y-6">
-      <div class="bg-dart-card border border-dart-border rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
-        <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-          <div onclick="openQrZoomModal('TEAM')" class="cursor-pointer bg-white p-2 rounded-xl border-2 border-emerald-500/50 shadow-md shrink-0 hover:scale-105 transition" title="Klicken zum Vergrößern">
-            <div id="qr-team-box" class="w-24 h-24 flex items-center justify-center"></div>
-          </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">Team-Modus</span>
-              <h2 class="text-lg sm:text-xl font-extrabold text-white">Board-Ergebniseingabe</h2>
-            </div>
-            <p class="text-xs sm:text-sm text-slate-400 mt-1">
-              Wähle euer Board oder eure Gruppe und tippe auf die Begegnung, um die Ergebnisse einzutragen.
-            </p>
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-              <button onclick="copyRoleUrl('team')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-xs font-bold transition">
-                🔗 Boardeingabe-Link kopieren
-              </button>
-              <button onclick="openQrZoomModal('TEAM')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs font-bold transition">
-                🔍 QR-Code vergrößern
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="team-view-board-filter" onchange="renderTeamBoardEntryView()" class="bg-dart-surface border border-dart-border text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none">
-            <option value="ALL">Alle Boards (1–8)</option>
-          </select>
-
-          <select id="team-view-phase-filter" onchange="renderTeamBoardEntryView()" class="bg-dart-surface border border-dart-border text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none">
-            <option value="ALL">Gruppen- & K.O.-Spiele</option>
-            <option value="GROUP">Nur Gruppenspiele</option>
-            <option value="KO">Nur K.O.-Runde</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="team-entry-matches-container" class="space-y-8"></div>
-    </section>
-
-    <!-- DIRECTOR VIEWS WRAPPER -->
-    <div id="director-views-wrapper">
+      </section>
 
       <!-- TAB 1: GROUPS -->
       <section id="tab-groups" class="tab-content space-y-6">
@@ -479,7 +471,7 @@
           </div>
         </div>
 
-        <div id="groups-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6"></div>
+        <div id="groups-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
       </section>
 
       <!-- TAB 2: BOARDS -->
@@ -520,7 +512,7 @@
           </div>
         </div>
 
-        <div id="knockout-container" class="space-y-8"></div>
+        <div id="knockout-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start"></div>
       </section>
 
       <!-- TAB 4: TEAMS -->
@@ -591,7 +583,7 @@
 
         <div id="stats-highlights-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4"></div>
 
-        <div class="bg-dart-card border border-dart-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="bg-dart-card border border-dart-border rounded-xl p-3 shadow-lg space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-extrabold text-white">Einzelspieler-Statistik (501 Scorer)</h3>
             <span class="text-[11px] text-slate-400">Sortierbar nach jeder Spalte</span>
@@ -2671,7 +2663,8 @@
       if (state.userRole === 'TEAM' || state.userRole === 'VIEWER') {
         if (roleSwitcher) roleSwitcher.classList.add('hidden');
         dirActions.classList.add('hidden');
-        if (structBar) structBar.classList.add('hidden');
+        const settingsTabBtn = document.getElementById('tab-btn-settings');
+        if (settingsTabBtn) settingsTabBtn.classList.add('hidden');
         const syncRoomInp = document.getElementById('cfg-sync-room');
         if (syncRoomInp) syncRoomInp.readOnly = (state.userRole === 'VIEWER');
         if (state.userRole === 'TEAM') {
@@ -2690,7 +2683,8 @@
       } else {
         if (roleSwitcher) roleSwitcher.classList.remove('hidden');
         dirActions.classList.remove('hidden');
-        if (structBar) structBar.classList.remove('hidden');
+        const settingsTabBtn = document.getElementById('tab-btn-settings');
+        if (settingsTabBtn) settingsTabBtn.classList.remove('hidden');
         mainTabs.classList.remove('hidden');
         dirWrapper.classList.remove('hidden');
         if (viewerQrBanner) viewerQrBanner.classList.add('hidden');
@@ -4275,7 +4269,7 @@
         const grpBoardsBadge = formatBoardsBadge(state.config.groupBoards?.[gKey] || [1]);
 
         html += `
-          <div class="bg-dart-card border border-dart-border rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="bg-dart-card border border-dart-border rounded-xl p-3 shadow-lg space-y-2.5">
             <div class="flex items-center justify-between border-b border-dart-border pb-3">
               <div class="flex items-center gap-2.5">
                 <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-black">${gKey}</span>
@@ -4436,6 +4430,33 @@
 
     function renderKnockoutView() {
       const container = document.getElementById('knockout-container');
+      // Sicherstellen, dass Spiel um Platz 3 existiert und sichtbar ist (ab 4 K.O.-Teilnehmern)
+      if (!state.koMatches.some(m => m.id === 'KO_3RD_1')) {
+        const semiMatches = state.koMatches.filter(m => m.stageName && m.stageName.includes('Halbfinale'));
+        if (semiMatches.length >= 2) {
+          const finalMatch = state.koMatches.find(m => m.stageName === 'Finale');
+          const finalIdx = state.koMatches.findIndex(m => m.stageName === 'Finale');
+          const thirdMatch = {
+            id: 'KO_3RD_1',
+            phase: 'KO',
+            stage: 'KO_3RD',
+            stageDefKey: 'R1',
+            stageOrder: finalMatch ? finalMatch.stageOrder - 0.5 : 99,
+            stageName: 'Spiel um Platz 3',
+            stageDuration: finalMatch ? finalMatch.stageDuration : 60,
+            time: finalMatch ? finalMatch.time : '',
+            board: finalMatch ? finalMatch.board : 1,
+            boardsAssigned: [finalMatch ? finalMatch.board : 1],
+            boardLabel: finalMatch ? finalMatch.boardLabel : 'Board 1',
+            homeTeamId: getMatchLoserTeamId(semiMatches[0]),
+            awayTeamId: getMatchLoserTeamId(semiMatches[1]),
+            status: 'OPEN',
+            details: createEmptyMatchDetails(getPlayersPerTeam())
+          };
+          if (finalIdx >= 0) state.koMatches.splice(finalIdx, 0, thirdMatch);
+          else state.koMatches.push(thirdMatch);
+        }
+      }
       const stagesOrder = [...new Set(state.koMatches.map(m => m.stage))];
 
       if (stagesOrder.length === 0) {
@@ -4465,7 +4486,7 @@
               </div>
               <span class="text-xs text-slate-400">${stTime} Uhr</span>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 gap-2">
         `;
 
         matches.forEach(m => {
