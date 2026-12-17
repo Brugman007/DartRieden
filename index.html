@@ -87,7 +87,7 @@
   <!-- Top Navigation Header -->
   <header class="sticky top-0 z-30 bg-dart-card/95 backdrop-blur-md border-b border-dart-border shadow-lg no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+      <div id="header-main-bar" class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3 hidden">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-red-500/20 border border-emerald-500/40 flex items-center justify-center shadow-inner">
@@ -150,7 +150,7 @@
 
 
       <!-- Live-Sync Raum / Turnier-Code Bar -->
-      <div id="live-sync-bar" class="mb-2 px-3 py-2 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+      <div id="live-sync-bar" class="mb-2 px-3 py-2 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2 text-xs no-print hidden">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-extrabold text-emerald-400">🔄 Live-Sync:</span>
           <span id="live-sync-status-badge" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold text-[11px]">Bereit</span>
@@ -180,7 +180,10 @@
           <span>⚙️</span> Einstellungen
         </button>
         <button data-tab="groups" onclick="switchTab('groups')" class="tab-btn active px-4 py-2.5 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 whitespace-nowrap transition flex items-center gap-2">
-          <span>🏆</span> Gruppen & Tabellen
+          <span>🏆</span> Tabellen
+        </button>
+        <button data-tab="schedule" onclick="switchTab('schedule')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <span>📅</span> Spielplan
         </button>
         <button data-tab="boards" onclick="switchTab('boards')" id="tab-btn-boards" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
           <span>🎯</span> Zeitplan & Boards (1–8)
@@ -474,6 +477,23 @@
         <div id="groups-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
       </section>
 
+      <!-- TAB 1B: SPIELPLAN (ENGE DARSTELLUNG) -->
+      <section id="tab-schedule" class="tab-content hidden space-y-3">
+        <div class="bg-dart-card border border-dart-border rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md no-print">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5"><span>📅</span> Spielplan (Gruppenphase)</h2>
+            <span class="text-xs text-slate-400">Kompakte Ansicht mit aktuellem Ergebnisstand</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Filter:</span>
+            <select id="schedule-group-filter" onchange="renderScheduleView()" class="bg-dart-surface border border-dart-border text-xs font-semibold rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-emerald-500">
+              <option value="ALL">Alle Gruppen</option>
+            </select>
+          </div>
+        </div>
+        <div id="schedule-container" class="space-y-3"></div>
+      </section>
+
       <!-- TAB 2: BOARDS -->
       <section id="tab-boards" class="tab-content hidden space-y-6">
         <div class="bg-dart-card border border-dart-border rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -506,6 +526,9 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <select id="ko-round-filter" onchange="renderKnockoutView()" class="bg-dart-surface border border-dart-border text-xs font-semibold rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
+              <option value="ALL">Alle Runden</option>
+            </select>
             <button onclick="syncKnockoutFromGroups(true)" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/50 transition flex items-center gap-1.5">
               <span>🔄</span> Paarungen aktualisieren
             </button>
@@ -2709,6 +2732,13 @@
         activeBtn.classList.remove('border-transparent', 'text-slate-400');
         activeBtn.classList.add('border-emerald-500', 'text-emerald-400');
       }
+
+      // Kopfzeile & Live-Sync nur in der Einstellungsansicht anzeigen
+      const showHeader = (tabId === 'settings');
+      const headerMainBar = document.getElementById('header-main-bar');
+      const liveSyncBar = document.getElementById('live-sync-bar');
+      if (headerMainBar) headerMainBar.classList.toggle('hidden', !showHeader);
+      if (liveSyncBar) liveSyncBar.classList.toggle('hidden', !showHeader);
     }
 
     function updateTournamentStartTime(val) {
@@ -4152,27 +4182,27 @@
         <div class="bg-dart-card border border-fuchsia-500/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-fuchsia-400">📈 Höchster Average (3-Dart-Ø)</div>
           <div class="text-3xl font-black text-white mt-1">${globalBestAvg.val ? globalBestAvg.val.toFixed(1) : '-'}</div>
-          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestAvg.whos.length ? globalBestAvg.whos.join(', ') : '-'}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestAvg.whos.length ? globalBestAvg.whos.join('<br>') : '-'}</div>
         </div>
         <div class="bg-dart-card border border-amber-500/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-amber-400">🎯 Höchstes Checkout</div>
           <div class="text-3xl font-black text-white mt-1">${globalBestCheckout.val || '-'}</div>
-          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestCheckout.whos.length ? globalBestCheckout.whos.join(', ') : '-'}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestCheckout.whos.length ? globalBestCheckout.whos.join('<br>') : '-'}</div>
         </div>
         <div class="bg-dart-card border border-emerald-500/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">🔥 Höchster Wurf (Aufnahme)</div>
           <div class="text-3xl font-black text-white mt-1">${globalBestScore.val || '-'}</div>
-          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestScore.whos.length ? globalBestScore.whos.join(', ') : '-'}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestScore.whos.length ? globalBestScore.whos.join('<br>') : '-'}</div>
         </div>
         <div class="bg-dart-card border border-amber-300/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-amber-300">✅ Beste Checkoutquote</div>
           <div class="text-3xl font-black text-white mt-1">${globalBestCheckoutRate.val ? globalBestCheckoutRate.val + '%' : '-'}</div>
-          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestCheckoutRate.whos.length ? globalBestCheckoutRate.whos.join(', ') : '-'}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestCheckoutRate.whos.length ? globalBestCheckoutRate.whos.join('<br>') : '-'}</div>
         </div>
         <div class="bg-dart-card border border-sky-500/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-sky-400">⚡ Bestes Leg (Darts)</div>
           <div class="text-3xl font-black text-white mt-1">${globalLeastDarts.val === Infinity ? '-' : globalLeastDarts.val + ' Darts'}</div>
-          <div class="text-xs text-slate-400 mt-1 break-words">${globalLeastDarts.whos.length ? globalLeastDarts.whos.join(', ') : '-'}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalLeastDarts.whos.length ? globalLeastDarts.whos.join('<br>') : '-'}</div>
         </div>
       `;
 
@@ -4321,43 +4351,63 @@
               </table>
             </div>
 
-            <div class="space-y-2 pt-2">
-              <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Spielplan Gruppe ${gKey}</div>
-              <div class="grid grid-cols-1 gap-2">
-        `;
-
-        matches.forEach(m => {
-          const home = getTeamById(m.homeTeamId);
-          const away = getTeamById(m.awayTeamId);
-          const { left: scoreL, right: scoreR } = getMatchOverviewScore(m);
-
-          html += `
-            <div onclick="openMatchModal('${m.id}', 'GROUP')" class="cursor-pointer bg-slate-900/80 hover:bg-slate-800/80 border border-dart-border rounded-xl p-3 flex items-center justify-between gap-3 transition">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-extrabold text-[10px]">R${m.round} · ${m.boardLabel}</span>
-                <span class="text-[11px] text-slate-400">${m.time} Uhr</span>
-              </div>
-              <div class="flex-1 flex items-center justify-center gap-2 text-center text-xs">
-                <span class="font-bold text-white truncate max-w-[120px] sm:max-w-[160px]">${home?.name || 'TBA'}</span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-950 font-black text-emerald-400">${m.status === 'OPEN' ? 'vs' : scoreL + ':' + scoreR}</span>
-                <span class="font-bold text-white truncate max-w-[120px] sm:max-w-[160px]">${away?.name || 'TBA'}</span>
-              </div>
-              <div>
-                <span class="px-2 py-1 rounded text-[10px] font-bold ${m.status === 'FINISHED' ? 'bg-emerald-500/20 text-emerald-400' : (m.status === 'LIVE' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-800 text-slate-400')}">
-                  ${m.status === 'FINISHED' ? 'Beendet' : (m.status === 'LIVE' ? 'Live' : 'Offen')}
-                </span>
-              </div>
-            </div>
-          `;
-        });
-
-        html += `
-              </div>
-            </div>
           </div>
         `;
       });
 
+      container.innerHTML = html;
+      renderScheduleView();
+    }
+
+    function renderScheduleView() {
+      const container = document.getElementById('schedule-container');
+      const filterEl = document.getElementById('schedule-group-filter');
+      if (!container) return;
+
+      const activeKeys = getActiveGroupKeys();
+      if (filterEl) {
+        const prev = filterEl.value || 'ALL';
+        filterEl.innerHTML = `<option value="ALL">Alle Gruppen (${activeKeys[0]}–${activeKeys[activeKeys.length - 1]})</option>` +
+          activeKeys.map(k => `<option value="${k}">Gruppe ${k}</option>`).join('');
+        filterEl.value = (prev === 'ALL' || activeKeys.includes(prev)) ? prev : 'ALL';
+      }
+      const selected = filterEl ? filterEl.value : 'ALL';
+      const groupKeys = selected === 'ALL' ? activeKeys : [selected];
+
+      let html = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">`;
+      groupKeys.forEach(gKey => {
+        const matches = state.groupMatches.filter(m => m.group === gKey);
+        const grpBoardsBadge = formatBoardsBadge(state.config.groupBoards?.[gKey] || [1]);
+        html += `
+          <div class="bg-dart-card border border-dart-border rounded-xl p-2.5 shadow-lg space-y-1.5">
+            <div class="flex items-center justify-between border-b border-dart-border pb-1.5 px-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-[11px] font-black">${gKey}</span>
+                <span class="text-xs font-extrabold text-white">Gruppe ${gKey}</span>
+              </div>
+              <span class="text-[10px] text-teal-400 font-semibold">${grpBoardsBadge}</span>
+            </div>
+            <div class="space-y-1">
+        `;
+        matches.forEach(m => {
+          const home = getTeamById(m.homeTeamId);
+          const away = getTeamById(m.awayTeamId);
+          const { left: scoreL, right: scoreR } = getMatchOverviewScore(m);
+          const statusCls = m.status === 'FINISHED'
+            ? 'text-emerald-400'
+            : (m.status === 'LIVE' ? 'text-amber-400' : 'text-slate-400');
+          html += `
+            <div onclick="openMatchModal('${m.id}', 'GROUP')" class="cursor-pointer bg-slate-900/90 hover:bg-slate-800 border border-dart-border/70 rounded-lg px-2 py-1 flex items-center justify-between gap-1.5 text-[11px] transition">
+              <span class="text-[9px] font-bold text-slate-400 shrink-0">R${m.round}·B${m.board}</span>
+              <span class="flex-1 text-right font-semibold text-white truncate">${home?.name || 'TBA'}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-950 font-black ${statusCls} shrink-0 min-w-[34px] text-center">${m.status === 'OPEN' ? 'vs' : scoreL + ':' + scoreR}</span>
+              <span class="flex-1 text-left font-semibold text-white truncate">${away?.name || 'TBA'}</span>
+            </div>
+          `;
+        });
+        html += `</div></div>`;
+      });
+      html += `</div>`;
       container.innerHTML = html;
     }
 
@@ -4457,7 +4507,19 @@
           else state.koMatches.push(thirdMatch);
         }
       }
-      const stagesOrder = [...new Set(state.koMatches.map(m => m.stage))];
+      const allStagesOrder = [...new Set(state.koMatches.map(m => m.stage))];
+      const koFilterEl = document.getElementById('ko-round-filter');
+      if (koFilterEl) {
+        const prevVal = koFilterEl.value || 'ALL';
+        koFilterEl.innerHTML = `<option value="ALL">Alle Runden</option>` +
+          allStagesOrder.map(stKey => {
+            const name = state.koMatches.find(m => m.stage === stKey)?.stageName || stKey;
+            return `<option value="${stKey}">Nur ${name}</option>`;
+          }).join('');
+        koFilterEl.value = (prevVal === 'ALL' || allStagesOrder.includes(prevVal)) ? prevVal : 'ALL';
+      }
+      const selectedKoStage = koFilterEl ? koFilterEl.value : 'ALL';
+      const stagesOrder = selectedKoStage === 'ALL' ? allStagesOrder : [selectedKoStage];
 
       if (stagesOrder.length === 0) {
         container.innerHTML = '<div class="bg-dart-card border border-dart-border rounded-2xl p-6 text-center text-slate-400">Für die aktuelle Auswahl sind weniger als 2 K.O.-Teams vorgesehen.</div>';
@@ -4531,6 +4593,11 @@
         `;
       });
 
+      if (selectedKoStage === 'ALL') {
+        container.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start';
+      } else {
+        container.className = 'grid grid-cols-1 max-w-2xl mx-auto gap-3 items-start';
+      }
       container.innerHTML = html;
     }
 
