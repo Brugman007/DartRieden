@@ -589,7 +589,7 @@
           </div>
         </div>
 
-        <div id="stats-highlights-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+        <div id="stats-highlights-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4"></div>
 
         <div class="bg-dart-card border border-dart-border rounded-2xl p-5 shadow-xl space-y-4">
           <div class="flex items-center justify-between">
@@ -607,8 +607,8 @@
                   <th onclick="sortStatsBy('players', 'avg')" class="py-2.5 text-center text-fuchsia-400 font-bold cursor-pointer hover:text-fuchsia-300 transition">Average (Ø) <span id="sort-players-avg">▼</span></th>
                   <th onclick="sortStatsBy('players', 'highCheckout')" class="py-2.5 text-center text-amber-400 font-bold cursor-pointer hover:text-amber-300 transition">Höchstes Checkout <span id="sort-players-highCheckout"></span></th>
                   <th onclick="sortStatsBy('players', 'highScore')" class="py-2.5 text-center text-emerald-400 font-bold cursor-pointer hover:text-emerald-300 transition">Höchster Wurf <span id="sort-players-highScore"></span></th>
-                  <th onclick="sortStatsBy('players', 'totalDarts')" class="py-2.5 text-center cursor-pointer hover:text-white transition">Pfeile gesamt <span id="sort-players-totalDarts"></span></th>
-                  <th onclick="sortStatsBy('players', 'dartsPerGame')" class="py-2.5 text-center text-sky-400 font-bold cursor-pointer hover:text-sky-300 transition">Ø Pfeile / Spiel <span id="sort-players-dartsPerGame"></span></th>
+                  <th onclick="sortStatsBy('players', 'checkoutRate')" class="py-2.5 text-center text-amber-300 font-bold cursor-pointer hover:text-amber-200 transition">Checkoutquote <span id="sort-players-checkoutRate"></span></th>
+                  <th onclick="sortStatsBy('players', 'bestLeg')" class="py-2.5 text-center text-sky-400 font-bold cursor-pointer hover:text-sky-300 transition">Bestes Leg <span id="sort-players-bestLeg"></span></th>
                 </tr>
               </thead>
               <tbody id="stats-players-tbody" class="divide-y divide-dart-border/50"></tbody>
@@ -800,6 +800,11 @@
             <button type="button" onclick="setScorerInputMode('ROUND')" id="btn-mode-round" class="px-3 py-1.5 text-xs font-extrabold rounded text-slate-400 hover:text-white transition">Rundeneingabe</button>
           </div>
 
+          <select id="scorer-start-score" onchange="changeScorerStartScore(this.value)" class="bg-slate-900 border border-emerald-500/40 text-xs font-bold rounded-lg px-2 py-1.5 text-emerald-400 focus:outline-none" title="Startpunktzahl wählen">
+            <option value="501" selected>501</option>
+            <option value="301">301</option>
+            <option value="101">101</option>
+          </select>
           <select id="scorer-best-of" onchange="changeScorerBestOf(this.value)" class="bg-slate-900 border border-dart-border text-xs font-bold rounded-lg px-2.5 py-1.5 text-amber-400 focus:outline-none">
             <option value="3">Best of 3 Legs</option>
             <option value="5">Best of 5 Legs</option>
@@ -819,8 +824,9 @@
             <div id="scorer-name-home" class="text-base sm:text-lg font-extrabold text-white truncate mt-1.5">Spieler Heim</div>
             <div id="scorer-rem-home" class="text-5xl sm:text-6xl font-black tracking-tight text-white my-2.5 text-center font-mono">501</div>
             <div class="space-y-1 text-xs text-slate-300 border-t border-dart-border/60 pt-2">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1">
                 <span>Ø <strong id="scorer-avg-home" class="text-sm text-white font-black">0.0</strong></span>
+                <span>CO: <strong id="scorer-co-home" class="text-amber-400 font-bold">0% (0/0)</strong></span>
                 <span>Pfeile: <strong id="scorer-darts-home" class="text-sky-400 font-bold">0</strong></span>
               </div>
               <div class="text-[11px] text-slate-400 truncate">
@@ -837,8 +843,9 @@
             <div id="scorer-name-away" class="text-base sm:text-lg font-extrabold text-white truncate mt-1.5">Spieler Gast</div>
             <div id="scorer-rem-away" class="text-5xl sm:text-6xl font-black tracking-tight text-white my-2.5 text-center font-mono">501</div>
             <div class="space-y-1 text-xs text-slate-300 border-t border-dart-border/60 pt-2">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1">
                 <span>Ø <strong id="scorer-avg-away" class="text-sm text-white font-black">0.0</strong></span>
+                <span>CO: <strong id="scorer-co-away" class="text-amber-400 font-bold">0% (0/0)</strong></span>
                 <span>Pfeile: <strong id="scorer-darts-away" class="text-sky-400 font-bold">0</strong></span>
               </div>
               <div class="text-[11px] text-slate-400 truncate">
@@ -922,9 +929,24 @@
         </div>
 
         <div id="scorer-view-round" class="p-5 space-y-4 bg-dart-card hidden">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Aufnahme / Rundensumme (3 Darts)</span>
-            <button type="button" onclick="undoLastStep501()" class="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 text-xs sm:text-sm font-extrabold border border-amber-500/40 transition">↩ Letzte Eingabe zurück</button>
+            <div class="flex items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 cursor-pointer select-none">
+                <input type="checkbox" id="scorer-ask-doubles-toggle" checked class="w-4 h-4 rounded accent-amber-500" />
+                <span>Darts aufs Doppel abfragen</span>
+              </label>
+              <button type="button" onclick="undoLastStep501()" class="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 text-xs sm:text-sm font-extrabold border border-amber-500/40 transition">↩ Letzte Eingabe zurück</button>
+            </div>
+          </div>
+          <div id="scorer-double-attempts-prompt" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-xl p-3 text-center space-y-2">
+            <div class="text-xs font-bold text-amber-300">Wie viele Darts wurden aufs Doppel geworfen?</div>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="confirmRoundScoreWithDoubles(0)" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-sm border border-slate-600">0</button>
+              <button type="button" onclick="confirmRoundScoreWithDoubles(1)" class="py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-black text-sm">1</button>
+              <button type="button" onclick="confirmRoundScoreWithDoubles(2)" class="py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-black text-sm">2</button>
+              <button type="button" onclick="confirmRoundScoreWithDoubles(3)" class="py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-black text-sm">3</button>
+            </div>
           </div>
 
           <div class="bg-slate-950 border border-dart-border rounded-xl p-4 text-center space-y-1">
@@ -2042,6 +2064,38 @@
         cursorMin += (maxWaveInStage + 1) * spec.duration;
       });
 
+      // Spiel um Platz 3 zwischen den beiden Halbfinal-Verlierern ergänzen
+      if (qualifiersCount >= 4) {
+        const finalDef = KO_STAGE_DEFS[4];
+        const finalCfg = state.config.koStageSettings[finalDef.key] || { duration: 60, boards: [1] };
+        const thirdBoard = finalCfg.boards.length > 1 ? finalCfg.boards[1] : finalCfg.boards[0];
+        const finalMatch = matches.find(m => m.stageName === 'Finale');
+        const thirdTime = finalMatch ? finalMatch.time : `${minutesToHHMM(cursorMin)} – ${minutesToHHMM(cursorMin + finalCfg.duration)}`;
+        const finalIdx = matches.findIndex(m => m.stageName === 'Finale');
+        const thirdMatch = {
+          id: 'KO_3RD_1',
+          phase: 'KO',
+          stage: 'KO_3RD',
+          stageDefKey: finalDef.key,
+          stageOrder: finalMatch ? finalMatch.stageOrder - 0.5 : 99,
+          stageName: 'Spiel um Platz 3',
+          stageDuration: finalCfg.duration,
+          time: thirdTime,
+          board: thirdBoard,
+          boardsAssigned: [thirdBoard],
+          boardLabel: `Board ${thirdBoard}`,
+          homeTeamId: null,
+          awayTeamId: null,
+          status: 'OPEN',
+          details: createEmptyMatchDetails(playersPerTeam)
+        };
+        if (finalIdx >= 0) {
+          matches.splice(finalIdx, 0, thirdMatch);
+        } else {
+          matches.push(thirdMatch);
+        }
+      }
+
       return matches;
     }
 
@@ -3017,7 +3071,7 @@
         });
       }
 
-      const koRounds = [...new Set(state.koMatches.filter(m => !m.id.startsWith('R_PLAYIN_')).map(m => m.stage))];
+      const koRounds = [...new Set(state.koMatches.filter(m => !m.id.startsWith('R_PLAYIN_') && m.stage !== 'KO_3RD').map(m => m.stage))];
 
       koRounds.forEach((stageKey, rIdx) => {
         const stageMatches = state.koMatches.filter(m => m.stage === stageKey);
@@ -3048,6 +3102,17 @@
         }
       });
 
+      // Spiel um Platz 3 mit den beiden Halbfinal-Verlierern befüllen
+      const thirdMatch = state.koMatches.find(m => m.id === 'KO_3RD_1');
+      if (thirdMatch && koRounds.length >= 2) {
+        const semiStageKey = koRounds[koRounds.length - 2];
+        const semiMatches = state.koMatches.filter(m => m.stage === semiStageKey);
+        if (semiMatches.length === 2) {
+          thirdMatch.homeTeamId = getMatchLoserTeamId(semiMatches[0]);
+          thirdMatch.awayTeamId = getMatchLoserTeamId(semiMatches[1]);
+        }
+      }
+
       if (notify) {
         saveState();
         renderAllViews();
@@ -3065,6 +3130,13 @@
         return m.details.suddenDeathWinner === 'HOME' ? m.homeTeamId : m.awayTeamId;
       }
       return null;
+    }
+
+    function getMatchLoserTeamId(m) {
+      if (!m || !m.homeTeamId || !m.awayTeamId) return null;
+      const winnerId = getMatchWinnerTeamId(m);
+      if (!winnerId) return null;
+      return winnerId === m.homeTeamId ? m.awayTeamId : m.homeTeamId;
     }
 
     function autoUpdateModalStatus(m) {
@@ -3349,6 +3421,7 @@
       scorerState = {
         gameType,
         index,
+        startScore: 501,
         bestOf: defaultBestOf,
         homeName,
         awayName,
@@ -3358,6 +3431,14 @@
         awayScore: 501,
         homeDartsThrown: 0,
         awayDartsThrown: 0,
+        homeLegDarts: 0,
+        awayLegDarts: 0,
+        homeBestLeg: 0,
+        awayBestLeg: 0,
+        homeCheckoutAttempts: 0,
+        awayCheckoutAttempts: 0,
+        homeCheckoutsHit: 0,
+        awayCheckoutsHit: 0,
         homeTotalScore: 0,
         awayTotalScore: 0,
         homeHighScore: 0,
@@ -3367,6 +3448,7 @@
         homeRecentThrows: [],
         awayRecentThrows: [],
         activeTurn: 'HOME',
+        pendingRoundScore: null,
         history: []
       };
 
@@ -3377,6 +3459,10 @@
       document.getElementById('scorer-name-home').textContent = homeName;
       document.getElementById('scorer-name-away').textContent = awayName;
       document.getElementById('scorer-best-of').value = String(defaultBestOf);
+      const ssEl = document.getElementById('scorer-start-score');
+      if (ssEl) ssEl.value = '501';
+      const promptEl = document.getElementById('scorer-double-attempts-prompt');
+      if (promptEl) promptEl.classList.add('hidden');
 
       setScorerInputMode('THROW');
       updateScorerDartInputUI();
@@ -3630,9 +3716,42 @@
         showToast('Bitte einen gültigen Score zwischen 0 und 180 eingeben.', 'error');
         return;
       }
-      submitThrow501(val);
+      const askDoubles = document.getElementById('scorer-ask-doubles-toggle')?.checked;
+      const curRem = scorerState.activeTurn === 'HOME' ? scorerState.homeScore : scorerState.awayScore;
+      if (askDoubles && curRem <= 170 && curRem >= 2) {
+        scorerState.pendingRoundScore = val;
+        const p = document.getElementById('scorer-double-attempts-prompt');
+        if (p) p.classList.remove('hidden');
+        return;
+      }
+      submitThrow501(val, 0);
       scorerState.roundInputBuffer = '';
       document.getElementById('scorer-round-input-display').textContent = '0';
+    }
+
+    function confirmRoundScoreWithDoubles(attempts) {
+      if (!scorerState) return;
+      const p = document.getElementById('scorer-double-attempts-prompt');
+      if (p) p.classList.add('hidden');
+      const val = scorerState.pendingRoundScore;
+      scorerState.pendingRoundScore = null;
+      if (val === null || val === undefined) return;
+      submitThrow501(val, attempts);
+      scorerState.roundInputBuffer = '';
+      document.getElementById('scorer-round-input-display').textContent = '0';
+    }
+
+    function changeScorerStartScore(val) {
+      if (!scorerState) return;
+      const sc = parseInt(val) || 501;
+      scorerState.startScore = sc;
+      scorerState.homeScore = sc;
+      scorerState.awayScore = sc;
+      scorerState.homeLegDarts = 0;
+      scorerState.awayLegDarts = 0;
+      currentVisitDarts = [];
+      updateScorerDartInputUI();
+      updateScorerUI();
     }
 
     function changeScorerBestOf(val) {
@@ -3647,8 +3766,9 @@
       updateScorerUI();
     }
 
-    function submitThrow501(score) {
+    function submitThrow501(score, doubleAttempts = 0) {
       if (!scorerState) return;
+      const startSc = scorerState.startScore || 501;
       if (scorerState.homeLegs >= Math.ceil(scorerState.bestOf / 2) || scorerState.awayLegs >= Math.ceil(scorerState.bestOf / 2)) {
         showToast('Spiel ist bereits beendet! Nutze „↩ Letzte Eingabe zurück“ zum Korrigieren.', 'info');
         return;
@@ -3673,6 +3793,9 @@
 
       if (active === 'HOME') {
         scorerState.homeDartsThrown += 3;
+        scorerState.homeLegDarts = (scorerState.homeLegDarts || 0) + 3;
+        scorerState.homeCheckoutAttempts = (scorerState.homeCheckoutAttempts || 0) + (doubleAttempts || (check ? 1 : 0));
+        if (check) scorerState.homeCheckoutsHit = (scorerState.homeCheckoutsHit || 0) + 1;
         scorerState.homeTotalScore += validPoints;
         if (validPoints > (scorerState.homeHighScore || 0)) scorerState.homeHighScore = validPoints;
         if (check && validPoints > (scorerState.homeHighCheckout || 0)) scorerState.homeHighCheckout = validPoints;
@@ -3680,9 +3803,14 @@
         if (scorerState.homeRecentThrows.length > 5) scorerState.homeRecentThrows.shift();
 
         if (check) {
+          if (!scorerState.homeBestLeg || scorerState.homeLegDarts < scorerState.homeBestLeg) {
+            scorerState.homeBestLeg = scorerState.homeLegDarts;
+          }
           scorerState.homeLegs++;
-          scorerState.homeScore = 501;
-          scorerState.awayScore = 501;
+          scorerState.homeScore = startSc;
+          scorerState.awayScore = startSc;
+          scorerState.homeLegDarts = 0;
+          scorerState.awayLegDarts = 0;
           showToast(`${scorerState.homeName} gewinnt das Leg!`);
         } else if (!bust) {
           scorerState.homeScore -= score;
@@ -3690,6 +3818,9 @@
         scorerState.activeTurn = 'AWAY';
       } else {
         scorerState.awayDartsThrown += 3;
+        scorerState.awayLegDarts = (scorerState.awayLegDarts || 0) + 3;
+        scorerState.awayCheckoutAttempts = (scorerState.awayCheckoutAttempts || 0) + (doubleAttempts || (check ? 1 : 0));
+        if (check) scorerState.awayCheckoutsHit = (scorerState.awayCheckoutsHit || 0) + 1;
         scorerState.awayTotalScore += validPoints;
         if (validPoints > (scorerState.awayHighScore || 0)) scorerState.awayHighScore = validPoints;
         if (check && validPoints > (scorerState.awayHighCheckout || 0)) scorerState.awayHighCheckout = validPoints;
@@ -3697,9 +3828,14 @@
         if (scorerState.awayRecentThrows.length > 5) scorerState.awayRecentThrows.shift();
 
         if (check) {
+          if (!scorerState.awayBestLeg || scorerState.awayLegDarts < scorerState.awayBestLeg) {
+            scorerState.awayBestLeg = scorerState.awayLegDarts;
+          }
           scorerState.awayLegs++;
-          scorerState.homeScore = 501;
-          scorerState.awayScore = 501;
+          scorerState.homeScore = startSc;
+          scorerState.awayScore = startSc;
+          scorerState.homeLegDarts = 0;
+          scorerState.awayLegDarts = 0;
           showToast(`${scorerState.awayName} gewinnt das Leg!`);
         } else if (!bust) {
           scorerState.awayScore -= score;
@@ -3740,6 +3876,14 @@
 
       document.getElementById('scorer-darts-home').textContent = scorerState.homeDartsThrown;
       document.getElementById('scorer-darts-away').textContent = scorerState.awayDartsThrown;
+      const hCoAtt = scorerState.homeCheckoutAttempts || 0;
+      const hCoHit = scorerState.homeCheckoutsHit || 0;
+      const aCoAtt = scorerState.awayCheckoutAttempts || 0;
+      const aCoHit = scorerState.awayCheckoutsHit || 0;
+      const hCoEl = document.getElementById('scorer-co-home');
+      const aCoEl = document.getElementById('scorer-co-away');
+      if (hCoEl) hCoEl.textContent = `${hCoAtt > 0 ? Math.round((hCoHit / hCoAtt) * 100) : 0}% (${hCoHit}/${hCoAtt})`;
+      if (aCoEl) aCoEl.textContent = `${aCoAtt > 0 ? Math.round((aCoHit / aCoAtt) * 100) : 0}% (${aCoHit}/${aCoAtt})`;
 
       document.getElementById('scorer-last5-home').textContent = (scorerState.homeRecentThrows && scorerState.homeRecentThrows.length) ? scorerState.homeRecentThrows.join(' · ') : '-';
       document.getElementById('scorer-last5-away').textContent = (scorerState.awayRecentThrows && scorerState.awayRecentThrows.length) ? scorerState.awayRecentThrows.join(' · ') : '-';
@@ -3782,7 +3926,13 @@
         homeHighScore: scorerState.homeHighScore || 0,
         awayHighScore: scorerState.awayHighScore || 0,
         homeHighCheckout: scorerState.homeHighCheckout || 0,
-        awayHighCheckout: scorerState.awayHighCheckout || 0
+        awayHighCheckout: scorerState.awayHighCheckout || 0,
+        homeCheckoutAttempts: scorerState.homeCheckoutAttempts || 0,
+        awayCheckoutAttempts: scorerState.awayCheckoutAttempts || 0,
+        homeCheckoutsHit: scorerState.homeCheckoutsHit || 0,
+        awayCheckoutsHit: scorerState.awayCheckoutsHit || 0,
+        homeBestLeg: scorerState.homeBestLeg || 0,
+        awayBestLeg: scorerState.awayBestLeg || 0
       };
 
       if (scorerState.gameType === 'SINGLE') {
@@ -3858,8 +4008,11 @@
             highScore: 0,
             totalDarts: 0,
             totalScoreSum: 0,
-            avg: 0,
-            dartsPerGame: 0
+            checkoutAttempts: 0,
+            checkoutsHit: 0,
+            checkoutRate: 0,
+            bestLeg: 0,
+            avg: 0
           };
         });
       });
@@ -3870,10 +4023,22 @@
       ];
 
       let matchRows = [];
-      let globalBestAvg = { val: 0, who: '-' };
-      let globalBestCheckout = { val: 0, who: '-' };
-      let globalBestScore = { val: 0, who: '-' };
-      let globalLeastDarts = { val: Infinity, who: '-' };
+      let globalBestAvg = { val: 0, whos: [] };
+      let globalBestCheckout = { val: 0, whos: [] };
+      let globalBestScore = { val: 0, whos: [] };
+      let globalLeastDarts = { val: Infinity, whos: [] };
+      let globalBestCheckoutRate = { val: 0, whos: [] };
+
+      function updateBestHigh(obj, val, who) {
+        if (!val || val <= 0) return;
+        if (val > obj.val) { obj.val = val; obj.whos = [who]; }
+        else if (val === obj.val && !obj.whos.includes(who)) { obj.whos.push(who); }
+      }
+      function updateBestLow(obj, val, who) {
+        if (!val || val <= 0) return;
+        if (val < obj.val) { obj.val = val; obj.whos = [who]; }
+        else if (val === obj.val && !obj.whos.includes(who)) { obj.whos.push(who); }
+      }
 
       allMatches.forEach(m => {
         const home = getTeamById(m.homeTeamId);
@@ -3896,28 +4061,34 @@
               playerMap[hKey].games++;
               playerMap[hKey].totalDarts += st.homeDarts;
               playerMap[hKey].totalScoreSum += (st.homeScoreSum || 0);
+              playerMap[hKey].checkoutAttempts += (st.homeCheckoutAttempts || 0);
+              playerMap[hKey].checkoutsHit += (st.homeCheckoutsHit || 0);
               if (st.homeHighCheckout > playerMap[hKey].highCheckout) playerMap[hKey].highCheckout = st.homeHighCheckout;
               if (st.homeHighScore > playerMap[hKey].highScore) playerMap[hKey].highScore = st.homeHighScore;
+              if (st.homeBestLeg > 0 && (!playerMap[hKey].bestLeg || st.homeBestLeg < playerMap[hKey].bestLeg)) playerMap[hKey].bestLeg = st.homeBestLeg;
             }
             if (playerMap[aKey]) {
               playerMap[aKey].games++;
               playerMap[aKey].totalDarts += st.awayDarts;
               playerMap[aKey].totalScoreSum += (st.awayScoreSum || 0);
+              playerMap[aKey].checkoutAttempts += (st.awayCheckoutAttempts || 0);
+              playerMap[aKey].checkoutsHit += (st.awayCheckoutsHit || 0);
               if (st.awayHighCheckout > playerMap[aKey].highCheckout) playerMap[aKey].highCheckout = st.awayHighCheckout;
               if (st.awayHighScore > playerMap[aKey].highScore) playerMap[aKey].highScore = st.awayHighScore;
+              if (st.awayBestLeg > 0 && (!playerMap[aKey].bestLeg || st.awayBestLeg < playerMap[aKey].bestLeg)) playerMap[aKey].bestLeg = st.awayBestLeg;
             }
 
             const hName = home.players[hIdx] || `Einzel ${hIdx + 1}`;
             const aName = away.players[aIdx] || `Einzel ${aIdx + 1}`;
 
-            if (hAvg > globalBestAvg.val) globalBestAvg = { val: hAvg, who: `${hName} (${home.name})` };
-            if (aAvg > globalBestAvg.val) globalBestAvg = { val: aAvg, who: `${aName} (${away.name})` };
-            if (st.homeHighCheckout > globalBestCheckout.val) globalBestCheckout = { val: st.homeHighCheckout, who: `${hName} (${home.name})` };
-            if (st.awayHighCheckout > globalBestCheckout.val) globalBestCheckout = { val: st.awayHighCheckout, who: `${aName} (${away.name})` };
-            if (st.homeHighScore > globalBestScore.val) globalBestScore = { val: st.homeHighScore, who: `${hName} (${home.name})` };
-            if (st.awayHighScore > globalBestScore.val) globalBestScore = { val: st.awayHighScore, who: `${aName} (${away.name})` };
-            if (s.winner === 'HOME' && st.homeDarts > 0 && st.homeDarts < globalLeastDarts.val) globalLeastDarts = { val: st.homeDarts, who: `${hName} (${home.name})` };
-            if (s.winner === 'AWAY' && st.awayDarts > 0 && st.awayDarts < globalLeastDarts.val) globalLeastDarts = { val: st.awayDarts, who: `${aName} (${away.name})` };
+            updateBestHigh(globalBestAvg, hAvg, `${hName} (${home.name})`);
+            updateBestHigh(globalBestAvg, aAvg, `${aName} (${away.name})`);
+            updateBestHigh(globalBestCheckout, st.homeHighCheckout, `${hName} (${home.name})`);
+            updateBestHigh(globalBestCheckout, st.awayHighCheckout, `${aName} (${away.name})`);
+            updateBestHigh(globalBestScore, st.homeHighScore, `${hName} (${home.name})`);
+            updateBestHigh(globalBestScore, st.awayHighScore, `${aName} (${away.name})`);
+            updateBestLow(globalLeastDarts, st.homeBestLeg, `${hName} (${home.name})`);
+            updateBestLow(globalLeastDarts, st.awayBestLeg, `${aName} (${away.name})`);
 
             matchRows.push({
               label: m.label,
@@ -3947,14 +4118,14 @@
             const hLabel = `${home.players[d.homeP1] || 'H1'} & ${home.players[d.homeP2] || 'H2'}`;
             const aLabel = `${away.players[d.awayP1] || 'G1'} & ${away.players[d.awayP2] || 'G2'}`;
 
-            if (hAvg > globalBestAvg.val) globalBestAvg = { val: hAvg, who: `${hLabel} (${home.name})` };
-            if (aAvg > globalBestAvg.val) globalBestAvg = { val: aAvg, who: `${aLabel} (${away.name})` };
-            if (st.homeHighCheckout > globalBestCheckout.val) globalBestCheckout = { val: st.homeHighCheckout, who: `${hLabel} (${home.name})` };
-            if (st.awayHighCheckout > globalBestCheckout.val) globalBestCheckout = { val: st.awayHighCheckout, who: `${aLabel} (${away.name})` };
-            if (st.homeHighScore > globalBestScore.val) globalBestScore = { val: st.homeHighScore, who: `${hLabel} (${home.name})` };
-            if (st.awayHighScore > globalBestScore.val) globalBestScore = { val: st.awayHighScore, who: `${aLabel} (${away.name})` };
-            if (d.winner === 'HOME' && st.homeDarts > 0 && st.homeDarts < globalLeastDarts.val) globalLeastDarts = { val: st.homeDarts, who: `${hLabel} (${home.name})` };
-            if (d.winner === 'AWAY' && st.awayDarts > 0 && st.awayDarts < globalLeastDarts.val) globalLeastDarts = { val: st.awayDarts, who: `${aLabel} (${away.name})` };
+            updateBestHigh(globalBestAvg, hAvg, `${hLabel} (${home.name})`);
+            updateBestHigh(globalBestAvg, aAvg, `${aLabel} (${away.name})`);
+            updateBestHigh(globalBestCheckout, st.homeHighCheckout, `${hLabel} (${home.name})`);
+            updateBestHigh(globalBestCheckout, st.awayHighCheckout, `${aLabel} (${away.name})`);
+            updateBestHigh(globalBestScore, st.homeHighScore, `${hLabel} (${home.name})`);
+            updateBestHigh(globalBestScore, st.awayHighScore, `${aLabel} (${away.name})`);
+            updateBestLow(globalLeastDarts, st.homeBestLeg, `${hLabel} (${home.name})`);
+            updateBestLow(globalLeastDarts, st.awayBestLeg, `${aLabel} (${away.name})`);
 
             matchRows.push({
               label: m.label,
@@ -3976,26 +4147,38 @@
         }
       });
 
+      Object.values(playerMap).forEach(p => {
+        if (p.games > 0 && p.checkoutAttempts > 0) {
+          const rate = Math.round((p.checkoutsHit / p.checkoutAttempts) * 100);
+          updateBestHigh(globalBestCheckoutRate, rate, `${p.name} (${p.teamName})`);
+        }
+      });
+
       highlightsEl.innerHTML = `
         <div class="bg-dart-card border border-fuchsia-500/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-fuchsia-400">📈 Höchster Average (3-Dart-Ø)</div>
           <div class="text-3xl font-black text-white mt-1">${globalBestAvg.val ? globalBestAvg.val.toFixed(1) : '-'}</div>
-          <div class="text-xs text-slate-400 mt-1 truncate">${globalBestAvg.who}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestAvg.whos.length ? globalBestAvg.whos.join(', ') : '-'}</div>
         </div>
         <div class="bg-dart-card border border-amber-500/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-amber-400">🎯 Höchstes Checkout</div>
           <div class="text-3xl font-black text-white mt-1">${globalBestCheckout.val || '-'}</div>
-          <div class="text-xs text-slate-400 mt-1 truncate">${globalBestCheckout.who}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestCheckout.whos.length ? globalBestCheckout.whos.join(', ') : '-'}</div>
         </div>
         <div class="bg-dart-card border border-emerald-500/30 rounded-2xl p-4 shadow-lg">
           <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">🔥 Höchster Wurf (Aufnahme)</div>
           <div class="text-3xl font-black text-white mt-1">${globalBestScore.val || '-'}</div>
-          <div class="text-xs text-slate-400 mt-1 truncate">${globalBestScore.who}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestScore.whos.length ? globalBestScore.whos.join(', ') : '-'}</div>
+        </div>
+        <div class="bg-dart-card border border-amber-300/30 rounded-2xl p-4 shadow-lg">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-300">✅ Beste Checkoutquote</div>
+          <div class="text-3xl font-black text-white mt-1">${globalBestCheckoutRate.val ? globalBestCheckoutRate.val + '%' : '-'}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalBestCheckoutRate.whos.length ? globalBestCheckoutRate.whos.join(', ') : '-'}</div>
         </div>
         <div class="bg-dart-card border border-sky-500/30 rounded-2xl p-4 shadow-lg">
-          <div class="text-xs font-bold uppercase tracking-wider text-sky-400">⚡ Wenigste Pfeile (Sieg-Spiel)</div>
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-400">⚡ Bestes Leg (Darts)</div>
           <div class="text-3xl font-black text-white mt-1">${globalLeastDarts.val === Infinity ? '-' : globalLeastDarts.val + ' Darts'}</div>
-          <div class="text-xs text-slate-400 mt-1 truncate">${globalLeastDarts.who}</div>
+          <div class="text-xs text-slate-400 mt-1 break-words">${globalLeastDarts.whos.length ? globalLeastDarts.whos.join(', ') : '-'}</div>
         </div>
       `;
 
@@ -4004,16 +4187,21 @@
         .map(p => ({
           ...p,
           avg: calc3DartAvg(p.totalScoreSum, p.totalDarts),
-          dartsPerGame: Number((p.totalDarts / p.games).toFixed(1))
+          checkoutRate: p.checkoutAttempts > 0 ? Number(((p.checkoutsHit / p.checkoutAttempts) * 100).toFixed(1)) : 0
         }))
         .sort((a, b) => {
           const { key, dir } = statsSort.players;
           const mul = dir === 'asc' ? 1 : -1;
           if (typeof a[key] === 'string') return a[key].localeCompare(b[key], 'de') * mul;
+          if (key === 'bestLeg') {
+            const va = a.bestLeg || 9999;
+            const vb = b.bestLeg || 9999;
+            return (va - vb) * (dir === 'asc' ? 1 : -1);
+          }
           return ((a[key] || 0) - (b[key] || 0)) * mul;
         });
 
-      updateSortIndicators('players', ['name', 'teamName', 'games', 'avg', 'highCheckout', 'highScore', 'totalDarts', 'dartsPerGame']);
+      updateSortIndicators('players', ['name', 'teamName', 'games', 'avg', 'highCheckout', 'highScore', 'checkoutRate', 'bestLeg']);
 
       playersTbody.innerHTML = sortedPlayers.length ? sortedPlayers.map((p, i) => `
         <tr class="hover:bg-slate-800/40">
@@ -4024,10 +4212,10 @@
           <td class="py-2.5 text-center font-black text-fuchsia-400">${p.avg.toFixed(1)}</td>
           <td class="py-2.5 text-center font-black text-amber-400">${p.highCheckout || '-'}</td>
           <td class="py-2.5 text-center font-black text-emerald-400">${p.highScore || '-'}</td>
-          <td class="py-2.5 text-center text-slate-300">${p.totalDarts}</td>
-          <td class="py-2.5 text-center font-black text-sky-400">${p.dartsPerGame.toFixed(1)}</td>
+          <td class="py-2.5 text-center font-black text-amber-300">${p.checkoutAttempts > 0 ? p.checkoutRate.toFixed(1) + '% (' + p.checkoutsHit + '/' + p.checkoutAttempts + ')' : '-'}</td>
+          <td class="py-2.5 text-center font-black text-sky-400">${p.bestLeg ? p.bestLeg + ' Darts' : '-'}</td>
         </tr>
-      `).join('') : `<tr><td colspan="9" class="py-6 text-center text-slate-400">Noch keine Einzelspiele über den 501 Live-Scorer erfasst.</td></tr>`;
+      `).join('') : `<tr><td colspan="9" class="py-6 text-center text-slate-400">Noch keine Einzelspiele über den Live-Scorer erfasst.</td></tr>`;
 
       const sortedMatches = matchRows.sort((a, b) => {
         const { key, dir } = statsSort.matches;
